@@ -12,6 +12,25 @@ from types import SimpleNamespace
 from typing import Any
 
 
+def remove_repeated(env_cfg: Any) -> dict[str, tuple[str, int]]:
+    """Take each gripper sensor of one object that the shared sensor of its label repeats out of the scene of
+    ``env_cfg``, before the env is built. Return the name of the shared sensor and the column, by removed sensor."""
+    scene = env_cfg.scene
+    columns = {}
+    for label, target in env_cfg.contact_gripper.items():
+        if not isinstance(target, str):  # a group of labels has no sensor of its own
+            continue
+        shared = f'{label}__all_objs'
+        shared_paths = getattr(scene, shared).filter_prim_paths_expr
+        for name in dict.fromkeys(env_cfg.contact_object_list):
+            sensor = f'{label}__{name}'
+            (path,) = getattr(scene, sensor).filter_prim_paths_expr
+            if path in shared_paths:
+                columns[sensor] = (shared, shared_paths.index(path))
+                delattr(scene, sensor)
+    return columns
+
+
 class _ObjectColumn:
     """The column of one object in a shared contact sensor, in the place of the contact sensor of that object.
 
@@ -34,25 +53,6 @@ class _ObjectColumn:
     def update(self, dt: float, force_recompute: bool = False) -> None: ...
 
     def reset(self, env_ids: Any = None) -> None: ...
-
-
-def remove_repeated(env_cfg: Any) -> dict[str, tuple[str, int]]:
-    """Take each gripper sensor of one object that the shared sensor of its label repeats out of the scene of
-    ``env_cfg``, before the env is built. Return the name of the shared sensor and the column, by removed sensor."""
-    scene = env_cfg.scene
-    columns = {}
-    for label, target in env_cfg.contact_gripper.items():
-        if not isinstance(target, str):  # a group of labels has no sensor of its own
-            continue
-        shared = f'{label}__all_objs'
-        shared_paths = getattr(scene, shared).filter_prim_paths_expr
-        for name in dict.fromkeys(env_cfg.contact_object_list):
-            sensor = f'{label}__{name}'
-            (path,) = getattr(scene, sensor).filter_prim_paths_expr
-            if path in shared_paths:
-                columns[sensor] = (shared, shared_paths.index(path))
-                delattr(scene, sensor)
-    return columns
 
 
 def read_from_shared(scene: Any, columns: dict[str, tuple[str, int]]) -> None:

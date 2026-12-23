@@ -9,7 +9,6 @@ import pytest
 from positronic.simulator.robolab import gripper_contacts
 
 _OBJECTS = ['table', 'bin', 'lizard']
-_CLONES = 2
 
 
 def _sensor_cfg(*names: str) -> Any:
@@ -36,6 +35,9 @@ def _built(env_cfg: Any, forces: dict[str, np.ndarray]) -> Any:
             for name, cfg in vars(env_cfg.scene).items()
         }
     )
+
+
+_CLONES = 2
 
 
 def _forces(columns: int) -> np.ndarray:
