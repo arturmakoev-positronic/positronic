@@ -38,6 +38,7 @@ from typing import Any
 import arm_fault
 import contact_pairs
 import cv2  # noqa: F401 -- robolab requires cv2 imported before isaaclab
+import gripper_contacts
 import keys
 import link_pose
 import numpy as np
@@ -228,6 +229,7 @@ class RobolabEnv(EnvProtocol):
             use_fabric=True,
         )
         contact_pairs.remove_unread(scene)
+        gripper_columns = gripper_contacts.remove_repeated(scene)
         if episode_length_s is not None:
             scene.episode_length_s = episode_length_s
             # RoboLab takes a time-out within two control steps for a physics artifact and resets the clone in
@@ -237,6 +239,7 @@ class RobolabEnv(EnvProtocol):
         self._env, self._env_cfg = create_env(
             scene, device=args.device, num_envs=self._num_envs, instruction_type=instruction_type
         )
+        gripper_contacts.read_from_shared(self._env.scene, gripper_columns)
         self._disable_colliders()
         self._control_dt = self._env_cfg.sim.dt * self._env_cfg.decimation
         # The sim context's physics ``step`` and ``render`` are the two native phases inside ``env.step``;
