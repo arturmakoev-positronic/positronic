@@ -1,7 +1,9 @@
 import mujoco
+import numpy as np
 import pytest
 
 from positronic.simulator.mujoco import scene_builder
+from positronic.simulator.mujoco.tests.test_sim import tiles_from_floor_corner_to_center
 from positronic.simulator.mujoco.transforms import load_spec_from_file
 
 
@@ -46,3 +48,9 @@ def test_a_constructed_scene_lights_the_table_with_a_spot_light_that_casts_no_sh
 
     assert model.light_type[0] == mujoco.mjtLightType.mjLIGHT_SPOT
     assert not model.light_castshadow[0]
+
+
+def test_a_constructed_scene_centers_a_tile_on_the_floor(scene):
+    model, _ = scene
+
+    np.testing.assert_allclose(tiles_from_floor_corner_to_center(model) % 1, 0.5)
